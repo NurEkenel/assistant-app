@@ -80,6 +80,29 @@ code{background:var(--soft);padding:0 4px;border-radius:4px;font-size:13px}
 form.addline{display:flex;gap:8px;margin-top:10px}
 form.addline input{flex:1}
 .lineedit{display:flex;gap:6px;width:100%}.lineedit input{flex:1}
+/* ---------- laptop / desktop: everything on one page, dashboard style ---------- */
+@media (min-width: 1000px){
+  main{max-width:1180px;padding:40px 28px 80px}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}
+  .top header{margin:0;flex:1}
+  .top .stats{display:flex;margin:0}
+  .stat{min-width:92px;padding:10px 16px}.stat b{font-size:24px}
+  h1{font-size:34px;line-height:1.1}
+  nav{display:none}
+  .views{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:min-content 1fr auto;grid-template-areas:"day inbox" "day log" "tasks tasks";gap:0 18px;align-items:start}
+  .views>[data-view].hide{display:block!important}
+  .views>[data-view=today]{grid-area:day}
+  .views>[data-view=inbox]{grid-area:inbox}
+  .views>[data-view=log]{grid-area:log}
+  .views>[data-view=tasks]{grid-area:tasks;margin-top:6px}
+  #logFormCard{display:none}
+  .inboxcard{border-color:var(--acc);background:linear-gradient(0deg,var(--card),var(--soft))}
+  [data-view=inbox]:has(#inbox .muted){display:none!important}
+  .views:has(#inbox .muted){grid-template-areas:"day log" "day log" "tasks tasks"}
+  #projectCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;align-items:start}
+  #projectCards .card{margin:0}
+  [data-view=tasks] > .card:first-child{margin-bottom:18px}
+}
 .linkbtn{background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:13px;padding:0}
 </style>
 </head>
@@ -98,6 +121,7 @@ form.addline input{flex:1}
   </section>
 
   <div id="app" class="hide">
+    <div class="top">
     <header>
       <div><h1 id="date"></h1><div class="sub" id="syncInfo">Loading…</div></div>
       <div style="display:flex;gap:6px"><button class="iconbtn" id="refresh" title="Refresh">↻</button><button class="iconbtn" id="settings" title="Settings">⚙</button></div>
@@ -108,6 +132,7 @@ form.addline input{flex:1}
       <div class="stat"><b id="sSoon">–</b><span>due 7d</span></div>
       <div class="stat"><b id="sDone">–</b><span>done 7d</span></div>
     </div>
+    </div>
     <nav>
       <button data-tab="today" class="on">Day</button>
       <button data-tab="tasks">Tasks</button>
@@ -115,6 +140,7 @@ form.addline input{flex:1}
       <button data-tab="log">Log</button>
     </nav>
 
+    <div class="views">
     <div data-view="today">
       <div class="daynav"><button class="iconbtn" data-a="day-prev" title="Previous day">‹</button><b id="dayTitle"></b>
         <button class="iconbtn" data-a="day-next" title="Next day">›</button><button class="btn hide" id="dayToday" data-a="day-today">Today</button></div>
@@ -127,6 +153,20 @@ form.addline input{flex:1}
         <form class="addline" data-sec="Wrap"><input type="text" name="text" placeholder="Add to the wrap-up…" required><button class="btn pri-btn">Add</button></form></section>
     </div>
 
+    <div data-view="inbox" class="hide">
+      <section class="card inboxcard"><h2>Suggested from your conversations</h2><ul class="rows" id="inbox"></ul>
+        <p class="small muted" style="margin:8px 0 0">Run <code>/review</code> in Claude Code to find new ones.</p></section>
+    </div>
+
+    <div data-view="log" class="hide">
+      <section class="card" id="logFormCard"><h2>Log something for today</h2>
+        <form class="add" id="logForm" style="grid-template-columns:1fr 140px auto">
+          <input type="text" name="text" placeholder="What did you do?" required>
+          <input type="text" name="project" placeholder="project" list="projects">
+          <button class="btn pri-btn" type="submit">Log</button>
+        </form></section>
+      <section class="card"><h2>Last 7 days</h2><div id="logs"></div></section>
+    </div>
     <div data-view="tasks" class="hide">
       <section class="card">
         <h2>Add a task</h2>
@@ -143,19 +183,6 @@ form.addline input{flex:1}
       <p class="small"><button class="linkbtn" id="toggleDone">Show completed</button></p>
     </div>
 
-    <div data-view="inbox" class="hide">
-      <section class="card"><h2>Suggested from your conversations</h2><ul class="rows" id="inbox"></ul>
-        <p class="small muted" style="margin:8px 0 0">Run <code>/review</code> in Claude Code to find new ones.</p></section>
-    </div>
-
-    <div data-view="log" class="hide">
-      <section class="card"><h2>Log something for today</h2>
-        <form class="add" id="logForm" style="grid-template-columns:1fr 140px auto">
-          <input type="text" name="text" placeholder="What did you do?" required>
-          <input type="text" name="project" placeholder="project" list="projects">
-          <button class="btn pri-btn" type="submit">Log</button>
-        </form></section>
-      <section class="card"><h2>Last 7 days</h2><div id="logs"></div></section>
     </div>
   </div>
 </main>
