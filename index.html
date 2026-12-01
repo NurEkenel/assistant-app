@@ -80,6 +80,39 @@ code{background:var(--soft);padding:0 4px;border-radius:4px;font-size:13px}
 form.addline{display:flex;gap:8px;margin-top:10px}
 form.addline input{flex:1}
 .lineedit{display:flex;gap:6px;width:100%}.lineedit input{flex:1}
+/* ---------- week ---------- */
+.modebar{display:none;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+.modebar button{flex:1;border:0;background:none;color:var(--mute);padding:6px 18px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.modebar button.on{background:var(--acc);color:var(--acc-ink)}
+body.tab-cal .modebar{display:flex}
+.monthgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.mhead{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:center;padding:2px 0}
+.mcell{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 5px 6px;min-height:58px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0;display:flex;flex-direction:column;gap:2px}
+.mcell:hover{border-color:var(--acc)}
+.mcell.out{opacity:.4}
+.mcell.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.mcell .n{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.mdots{display:flex;flex-wrap:wrap;gap:3px}
+.mdot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:middle}
+.mdot.due{background:var(--acc)}.mdot.over{background:var(--warn)}.mdot.plan{background:#c9a227}.mdot.log{background:var(--mute)}.mdot.done{background:#8fc7ad}
+.mtext{display:none}
+.mkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.mkey .mdot{margin-left:6px}
+.weekgrid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:14px}
+.wday{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;min-width:0}
+.wday.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.wday.future{background:transparent}
+.whead{display:flex;align-items:baseline;gap:6px;background:none;border:0;cursor:pointer;color:var(--ink);padding:0;font:inherit;width:100%;text-align:left}
+.whead b{font-size:22px;font-variant-numeric:tabular-nums}.whead span{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.whead:hover b{color:var(--acc)}
+.wsec{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:9px 0 2px;font-weight:600}
+.witem{display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.35;padding:2px 0;overflow-wrap:anywhere}
+.witem input[type=checkbox]{width:15px;height:15px;margin-top:1px}
+.witem.checked .t{text-decoration:line-through;color:var(--mute)}
+.witem.over .t{color:var(--warn)}
+.witem .dot{width:15px;flex:none;text-align:center;color:var(--mute)}
+.wlog{font-size:12px;color:var(--mute);line-height:1.35;padding:1px 0;overflow-wrap:anywhere}
+.wempty{color:var(--mute);font-size:12px;margin-top:8px}
+nav button{font-size:14px}
 /* ---------- laptop / desktop: everything on one page, dashboard style ---------- */
 @media (min-width: 1000px){
   main{max-width:1180px;padding:40px 28px 80px}
@@ -96,6 +129,21 @@ form.addline input{flex:1}
   .views>[data-view=log]{grid-area:log}
   .views>[data-view=tasks]{grid-area:tasks;margin-top:6px}
   #logFormCard{display:none}
+  .modebar,body.tab-cal .modebar{display:inline-flex;margin-bottom:16px}
+  .modebar button{flex:none;padding:6px 22px}
+  .weekgrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .wday{min-height:240px}
+  .views:not(.mode-week)>[data-view=week]{display:none!important}
+  .views:not(.mode-month)>[data-view=month]{display:none!important}
+  .views.mode-week>[data-view=today],.views.mode-month>[data-view=today]{display:none!important}
+  .views.mode-week,.views.mode-month{grid-template-areas:"wide wide" "inbox log" "tasks tasks";grid-template-rows:auto auto auto}
+  .views.mode-week:has(#inbox .muted),.views.mode-month:has(#inbox .muted){grid-template-areas:"wide wide" "log log" "tasks tasks"}
+  .views>[data-view=week],.views>[data-view=month]{grid-area:wide}
+  .monthgrid{gap:6px}
+  .mcell{min-height:112px;padding:7px 8px}
+  .mdots{display:none}
+  .mtext{display:block;font-size:12px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mtext.over{color:var(--warn)}.mtext.muted{color:var(--mute)}.mtext.done{color:var(--mute);text-decoration:line-through}
   .inboxcard{border-color:var(--acc);background:linear-gradient(0deg,var(--card),var(--soft))}
   [data-view=inbox]:has(#inbox .muted){display:none!important}
   .views:has(#inbox .muted){grid-template-areas:"day log" "day log" "tasks tasks"}
@@ -134,12 +182,13 @@ form.addline input{flex:1}
     </div>
     </div>
     <nav>
-      <button data-tab="today" class="on">Day</button>
+      <button data-tab="cal" class="on">Calendar</button>
       <button data-tab="tasks">Tasks</button>
       <button data-tab="inbox">Suggested<span class="badge hide" id="inboxBadge"></span></button>
       <button data-tab="log">Log</button>
     </nav>
 
+    <div class="modebar"><button data-a="mode-day" class="on">Day</button><button data-a="mode-week">Week</button><button data-a="mode-month">Month</button></div>
     <div class="views">
     <div data-view="today">
       <div class="daynav"><button class="iconbtn" data-a="day-prev" title="Previous day">‹</button><b id="dayTitle"></b>
@@ -151,6 +200,19 @@ form.addline input{flex:1}
         <form class="addline" data-sec="Log"><input type="text" name="text" placeholder="What did you do? (+project optional)" required><button class="btn pri-btn">Log</button></form></section>
       <section class="card"><h2>Wrap-up</h2><ul class="rows" id="sec-Wrap"></ul>
         <form class="addline" data-sec="Wrap"><input type="text" name="text" placeholder="Add to the wrap-up…" required><button class="btn pri-btn">Add</button></form></section>
+    </div>
+
+    <div data-view="week" class="hide">
+      <div class="daynav"><button class="iconbtn" data-a="week-prev" title="Previous week">‹</button><b id="weekTitle"></b>
+        <button class="iconbtn" data-a="week-next" title="Next week">›</button><button class="btn hide" id="weekThis" data-a="week-this">This week</button></div>
+      <div class="weekgrid" id="weekGrid"></div>
+    </div>
+
+    <div data-view="month" class="hide">
+      <div class="daynav"><button class="iconbtn" data-a="month-prev" title="Previous month">‹</button><b id="monthTitle"></b>
+        <button class="iconbtn" data-a="month-next" title="Next month">›</button><button class="btn hide" id="monthThis" data-a="month-this">This month</button></div>
+      <div class="monthgrid" id="monthGrid"></div>
+      <div class="mkey small muted"><span class="mdot due"></span> due <span class="mdot over"></span> overdue <span class="mdot plan"></span> plan <span class="mdot log"></span> log <span class="mdot done"></span> done</div>
     </div>
 
     <div data-view="inbox" class="hide">
@@ -216,8 +278,13 @@ function githubStore(owner, repo, token){
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`GitHub ${r.status} reading ${path}`);
       const j = await r.json();
-      if (Array.isArray(j)) return {list: j.map(x => x.name)};
+      if (Array.isArray(j)) return {list: j.map(x => x.name), shas: Object.fromEntries(j.map(x => [x.name, x.sha]))};
       return {text: b64decode(j.content), sha: j.sha};
+    },
+    async lastChange(){
+      const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=1&t=${Date.now()}`, {headers: hdr, cache: "no-store"});
+      if (!r.ok) return null; const j = await r.json(); if (!j[0]) return null;
+      return {when: new Date(j[0].commit.committer.date), msg: j[0].commit.message.split("\n")[0]};
     },
     async put(path, text, sha, message){
       const body = {message, content: b64encode(text)}; if (sha) body.sha = sha;
@@ -235,6 +302,9 @@ function demoStore(){
     "inbox.md": `# Suggested jobs\n\n- Send gen-12 plots to Dr Kim  +pigat due:${addDays(TODAY,3)} id:1\n- Rerun ablation without mass loss  +pigat id:2\n`,
     [`log/${TODAY}.md`]: `# ${TODAY}\n\n## Plan\n- Collect bifwin runs → CHANGES.md (#1)\n- Schematic + W matrix for Dr Kim (#2)\n- Write week-1 verdict (#3)\n\n## Log\n- 09:40 +bifwin Deep run finished, P 92.1 / Q 88.4\n\n## Wrap\n`,
     [`log/${y}.md`]: `# ${y}\n\n## Plan\n\n## Log\n- 15:10 +bifwin Launched 6-case runs\n- 17:30 +teaching Marked 12 reports\n\n## Wrap\n`,
+    [`log/${addDays(TODAY,-3)}.md`]: `# x\n\n## Plan\n- [x] Noise run, 10 seeds\n- [x] Update CHANGES.md\n- Read bifurcation paper\n\n## Log\n- 10:00 +bifwin Noise run done\n- 16:20 +bifwin CHANGES.md updated\n\n## Wrap\n- Seeds differ by 1-3 pts\n`,
+    [`log/${addDays(TODAY,-6)}.md`]: `# x\n\n## Plan\n- [x] Supervisor meeting prep\n- [x] Meet Dr Kim\n\n## Log\n- 14:00 Met Dr Kim: 12-week plan agreed\n\n## Wrap\n`,
+    [`log/${addDays(TODAY,-8)}.md`]: `# x\n\n## Plan\n- [x] Draft week-1 plan\n- Fix data loader\n\n## Log\n- 11:00 +pigat Loader bug found\n\n## Wrap\n`,
   };
   const sha = {};
   window.__demoFiles = files;
@@ -243,7 +313,8 @@ function demoStore(){
       if (path === "log") return {list: Object.keys(files).filter(k => k.startsWith("log/")).map(k => k.slice(4))};
       return path in files ? {text: files[path], sha: sha[path] || "0"} : null;
     },
-    async put(path, text){ files[path] = text; sha[path] = String(Math.random()); }
+    async put(path, text){ files[path] = text; sha[path] = String(Math.random()); },
+    async lastChange(){ return {when: new Date(), msg: "assist: setsection"}; }
   };
 }
 
@@ -301,7 +372,10 @@ function appendLine(text, line, header){
 }
 
 // ---------------------------------------------------------------- state & loading
-const S = {tasks: [], inbox: [], logs: [], showDone: false, editing: null, confirming: null, day: TODAY, dayText: ""};
+const S = {tasks: [], inbox: [], logs: [], showDone: false, editing: null, confirming: null, day: TODAY, dayText: "", weekStart: null, week: {}};
+S.weekStart = addDays(TODAY, -((new Date(TODAY + "T12:00:00").getDay() + 6) % 7));
+S.month = TODAY.slice(0, 7); S.monthTexts = {}; S.tab = "cal";
+const logCache = {};   // name -> {sha, text}: only changed day files are downloaded again
 
 function section(text, name){
   const m = new RegExp(`^## ${name}\\s*$([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(text);
@@ -314,11 +388,37 @@ async function load(){
     const [tf, inf, dir] = await Promise.all([store.get("tasks.md"), store.get("inbox.md"), store.get("log")]);
     S.tasks = (tf ? tf.text : "").split("\n").map(parseTask).filter(Boolean);
     S.inbox = (inf ? inf.text : "").split("\n").filter(l => l.startsWith("- ")).map(l => parseTokens(l.slice(2)));
-    const names = (dir && dir.list ? dir.list : []).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n) && n.slice(0, 10) >= addDays(TODAY, -6)).sort().reverse();
-    S.logs = await Promise.all(names.map(async n => ({date: n.slice(0, 10), text: (await store.get("log/" + n))?.text || ""})));
+    const allNames = new Set((dir && dir.list ? dir.list : []));
+    const shas = (dir && dir.shas) || {};
+    const getLog = async d => {
+      const n = d + ".md"; if (!allNames.has(n)) return "";
+      const c = logCache[n]; if (c && shas[n] && c.sha === shas[n]) return c.text;
+      const f = await store.get("log/" + n); const text = f?.text || "";
+      if (shas[n]) logCache[n] = {sha: shas[n], text}; return text;
+    };
+    const names = [...allNames].filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n) && n.slice(0, 10) >= addDays(TODAY, -6)).sort().reverse();
+    S.logs = await Promise.all(names.map(async n => ({date: n.slice(0, 10), text: await getLog(n.slice(0, 10))})));
     const inWeek = S.logs.find(l => l.date === S.day);
-    S.dayText = inWeek ? inWeek.text : ((await store.get(`log/${S.day}.md`))?.text || "");
-    $("#syncInfo").textContent = "Synced " + new Date().toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+    S.dayText = inWeek ? inWeek.text : await getLog(S.day);
+    const wdates = [...Array(7)].map((_, i) => addDays(S.weekStart, i));
+    const wtexts = await Promise.all(wdates.map(async d => {
+      const have = S.logs.find(l => l.date === d); if (have) return have.text;
+      if (d === S.day) return S.dayText;
+      return getLog(d);
+    }));
+    S.week = Object.fromEntries(wdates.map((d, i) => [d, wtexts[i]]));
+    if (S.mode === "month") {
+      const mdates = monthDates().filter(d => d.slice(0, 7) === S.month);
+      const mt = await Promise.all(mdates.map(d => getLog(d)));
+      S.monthTexts = Object.fromEntries(mdates.map((d, i) => [d, mt[i]]));
+    }
+    const hm = d => d.toLocaleString("en-GB", {weekday: d.toDateString() === new Date().toDateString() ? undefined : "short", hour: "2-digit", minute: "2-digit"});
+    let info = "Synced " + hm(new Date());
+    try {
+      const lc = store.lastChange ? await store.lastChange() : null;
+      if (lc) info += ` · last change ${hm(lc.when)} from ${lc.msg.startsWith("web:") ? "this web app" : "Claude Code"}`;
+    } catch {}
+    $("#syncInfo").textContent = info;
     render();
   } catch (e) {
     $("#syncInfo").textContent = "Couldn't load: " + e.message;
@@ -377,8 +477,10 @@ function render(){
   const b = $("#inboxBadge"); b.textContent = S.inbox.length; b.classList.toggle("hide", !S.inbox.length);
   $("#projects").innerHTML = [...new Set(S.tasks.map(t => t.project).filter(Boolean))].sort().map(p => `<option value="${esc(p)}">`).join("");
 
-  // day
+  // day + week
   renderDay();
+  renderWeek();
+  renderMonth();
   const urgent = [...over, ...soon].sort(cmp);
   $("#urgent").innerHTML = urgent.length ? urgent.map(t => taskRow(t)).join("") : `<li class="muted small">Nothing due in the next 7 days.</li>`;
 
@@ -440,8 +542,7 @@ function editSection(text, date, sec, fn){
   L.splice(i + 1, j - i - 1, ...nb, "");
   return L.join("\n").replace(/\n+$/, "") + "\n";
 }
-function changeLine(sec, raw, fn, msg, ok){
-  const date = S.day;
+function changeLine(sec, raw, fn, msg, ok, date = S.day){
   return act(`log/${date}.md`, tx => editSection(tx, date, sec, body => {
     const k = body.indexOf(raw); if (k < 0) return null;
     const r = fn(body[k]); if (r === null) body.splice(k, 1); else body[k] = r;
@@ -474,14 +575,81 @@ function renderDay(){
   }
 }
 
+
+function renderWeek(){
+  const days = [...Array(7)].map((_, i) => addDays(S.weekStart, i));
+  const thisWeek = days.includes(TODAY);
+  const short = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+  $("#weekTitle").textContent = `${short(days[0])} – ${short(days[6])}` + (thisWeek ? " · this week" : "");
+  $("#weekThis").classList.toggle("hide", thisWeek);
+  $("#weekGrid").innerHTML = days.map(d => {
+    const txt = S.week[d] || "";
+    const plan = section(txt, "Plan"), log = section(txt, "Log").filter(l => l.startsWith("- ")), wrap = section(txt, "Wrap");
+    const due = S.tasks.filter(t => !t.done && t.due === d);
+    const over = d === TODAY ? S.tasks.filter(t => !t.done && t.due && t.due < TODAY) : [];
+    const done = S.tasks.filter(t => t.done && t.done_on === d);
+    const wd = new Date(d + "T12:00:00");
+    let h = `<div class="wday ${d === TODAY ? "today" : ""} ${d > TODAY ? "future" : ""}">
+      <button class="whead" data-a="open-day" data-date="${d}" title="Open this day"><span>${wd.toLocaleDateString("en-GB", {weekday: "short"})}</span><b>${wd.getDate()}</b></button>`;
+    if (plan.length) {
+      h += `<div class="wsec">Plan</div>` + plan.map(raw => {
+        const p = parseLine(raw), ra = esc(raw);
+        if (p.kind === "heading" || p.kind === "text") return `<div class="witem"><span class="dot"></span><span class="t">${inlineMd(p.body)}</span></div>`;
+        return `<div class="witem ${p.done ? "checked" : ""}"><input type="checkbox" ${p.done ? "checked" : ""} data-a="line-toggle" data-sec="Plan" data-date="${d}" data-raw="${ra}"><span class="t">${inlineMd(p.body)}</span></div>`;
+      }).join("");
+    }
+    if (over.length || due.length) {
+      h += `<div class="wsec">Due</div>` + [...over.map(t => [t, true]), ...due.map(t => [t, false])].map(([t, o]) =>
+        `<div class="witem ${o ? "over" : ""}"><input type="checkbox" data-a="toggle" data-id="${t.id}"><span class="t">${esc(t.text)}${o ? ` <small>(${fmtDate(t.due)})</small>` : ""}</span></div>`).join("");
+    }
+    if (done.length) h += `<div class="wsec">Done</div>` + done.map(t => `<div class="witem checked"><input type="checkbox" checked data-a="toggle" data-id="${t.id}"><span class="t">${esc(t.text)}</span></div>`).join("");
+    if (log.length) h += `<div class="wsec">Log</div>` + log.map(l => `<div class="wlog">${inlineMd(l.slice(2))}</div>`).join("");
+    if (wrap.length) h += `<div class="wsec">Wrap-up</div>` + wrap.map(l => `<div class="wlog">${inlineMd(parseLine(l).body.replace(/^\*\*(.*)\*\*:?$/, "$1"))}</div>`).join("");
+    if (!plan.length && !due.length && !over.length && !done.length && !log.length && !wrap.length) h += `<div class="wempty">—</div>`;
+    return h + "</div>";
+  }).join("");
+}
+
+
+function monthDates(){
+  const first = S.month + "-01";
+  const start = addDays(first, -((new Date(first + "T12:00:00").getDay() + 6) % 7));
+  const d1 = new Date(first + "T12:00:00"); const last = iso(new Date(d1.getFullYear(), d1.getMonth() + 1, 0, 12));
+  const end = addDays(last, (7 - ((new Date(last + "T12:00:00").getDay() + 6) % 7) - 1));
+  const out = []; for (let d = start; d <= end; d = addDays(d, 1)) out.push(d); return out;
+}
+function renderMonth(){
+  const d1 = new Date(S.month + "-01T12:00:00");
+  $("#monthTitle").textContent = d1.toLocaleDateString("en-GB", {month: "long", year: "numeric"});
+  $("#monthThis").classList.toggle("hide", S.month === TODAY.slice(0, 7));
+  const heads = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(h => `<div class="mhead">${h}</div>`).join("");
+  $("#monthGrid").innerHTML = heads + monthDates().map(d => {
+    const inMonth = d.slice(0, 7) === S.month;
+    const txt = inMonth ? (S.monthTexts[d] ?? S.week[d] ?? (d === S.day ? S.dayText : "")) : "";
+    const plan = section(txt, "Plan").map(parseLine).filter(p => p.kind === "bullet" || p.kind === "check");
+    const ticked = plan.filter(p => p.done).length;
+    const nlog = section(txt, "Log").filter(l => l.startsWith("- ")).length;
+    const due = S.tasks.filter(t => !t.done && t.due === d);
+    const over = due.length && d < TODAY;
+    const done = S.tasks.filter(t => t.done && t.done_on === d);
+    const dots = [...due.map(() => `<span class="mdot ${over ? "over" : "due"}"></span>`), plan.length ? `<span class="mdot plan"></span>` : "",
+      nlog ? `<span class="mdot log"></span>` : "", done.length ? `<span class="mdot done"></span>` : ""].join("");
+    const lines = [
+      ...due.slice(0, 3).map(t => `<span class="mtext ${over ? "over" : ""}" title="${esc(t.text)}">${esc(t.text)}</span>`),
+      due.length > 3 ? `<span class="mtext muted">+${due.length - 3} more due</span>` : "",
+      plan.length ? `<span class="mtext muted">Plan ${ticked}/${plan.length}</span>` : "",
+      done.length ? `<span class="mtext done">${done.length} done</span>` : "",
+      nlog ? `<span class="mtext muted">${nlog} log</span>` : "",
+    ].join("");
+    return `<button class="mcell ${inMonth ? "" : "out"} ${d === TODAY ? "today" : ""}" data-a="open-day" data-date="${d}" title="${fmtDate(d)}">
+      <span class="n">${+d.slice(8)}</span><span class="mdots">${dots}</span>${lines}</button>`;
+  }).join("");
+}
+
 // ---------------------------------------------------------------- actions
 document.addEventListener("click", async ev => {
   const el = ev.target.closest("[data-a],[data-tab]"); if (!el) return;
-  if (el.dataset.tab) {
-    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b === el));
-    document.querySelectorAll("[data-view]").forEach(v => v.classList.toggle("hide", v.dataset.view !== el.dataset.tab));
-    return;
-  }
+  if (el.dataset.tab) { S.tab = el.dataset.tab; applyView(); return; }
   const a = el.dataset.a, id = parseInt(el.dataset.id), sid = parseInt(el.dataset.sid);
   if (a === "toggle") {
     ev.preventDefault();
@@ -495,13 +663,33 @@ document.addEventListener("click", async ev => {
   if (a === "line-edit") { S.editing = el.dataset.key; S.confirming = null; render(); document.querySelector(".lineedit input")?.focus(); return; }
   if (a === "line-del") { S.confirming = el.dataset.key; S.editing = null; render(); return; }
   if (a === "line-del-yes") { S.confirming = null; return changeLine(el.dataset.sec, el.dataset.raw, () => null, "web: delete line", "Deleted"); }
+  if (a === "mode-day" || a === "mode-week" || a === "mode-month") {
+    S.mode = a.slice(5); ls.set("as_mode", S.mode); applyMode();
+    if (S.mode === "month") load();
+    return;
+  }
+  if (a === "month-prev" || a === "month-next" || a === "month-this") {
+    if (a === "month-this") S.month = TODAY.slice(0, 7);
+    else { const d = new Date(S.month + "-15T12:00:00"); d.setMonth(d.getMonth() + (a === "month-prev" ? -1 : 1)); S.month = iso(d).slice(0, 7); }
+    return load();
+  }
+  if (a === "week-prev" || a === "week-next" || a === "week-this") {
+    S.weekStart = a === "week-this" ? addDays(TODAY, -((new Date(TODAY + "T12:00:00").getDay() + 6) % 7)) : addDays(S.weekStart, a === "week-prev" ? -7 : 7);
+    return load();
+  }
+  if (a === "open-day") {
+    S.day = el.dataset.date > TODAY ? TODAY : el.dataset.date; S.mode = "day"; S.tab = "cal"; applyMode();
+    window.scrollTo({top: 0, behavior: "smooth"});
+    return load();
+  }
   if (a === "line-toggle") {
     ev.preventDefault();
+    const date = el.dataset.date || S.day;
     return changeLine(el.dataset.sec, el.dataset.raw, raw => {
       const p = parseLine(raw);
       if (p.kind === "check") return raw.replace(/\[( |x|X)\]/, p.done ? "[ ]" : "[x]");
       return p.pre.replace(/\s+$/, "") + " [x] " + p.body;
-    }, "web: tick plan item", "Updated");
+    }, "web: tick plan item", "Updated", date);
   }
   if (a === "edit") { S.editing = id; S.confirming = null; render(); return; }
   if (a === "cancel") { S.editing = null; render(); return; }
@@ -589,6 +777,20 @@ $("#logForm").addEventListener("submit", ev => {
   }, "web: log", "Logged");
 });
 
+S.mode = ["week", "month"].includes(ls.get("as_mode")) ? ls.get("as_mode") : "day";
+function applyView(){
+  const want = S.tab === "cal" ? {day: "today", week: "week", month: "month"}[S.mode] : S.tab;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
+  document.querySelectorAll("[data-view]").forEach(v => v.classList.toggle("hide", v.dataset.view !== want));
+  document.body.classList.toggle("tab-cal", S.tab === "cal");
+}
+function applyMode(){
+  const v = $(".views");
+  v.classList.toggle("mode-week", S.mode === "week"); v.classList.toggle("mode-month", S.mode === "month");
+  document.querySelectorAll(".modebar button").forEach(b => b.classList.toggle("on", b.dataset.a === "mode-" + S.mode));
+  applyView();
+}
+applyMode();
 $("#toggleDone").addEventListener("click", () => { S.showDone = !S.showDone; render(); });
 $("#refresh").addEventListener("click", load);
 $("#settings").addEventListener("click", () => showSetup(""));
