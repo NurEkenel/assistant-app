@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
+<meta name="robots" content="noindex,nofollow">
+<title>Assistant</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#76746c;--line:#e6e3da;--acc:#2f5d50;--acc-ink:#fff;--warn:#b4441c;--soft:#e9f0ec;--hover:#f1efe8}
+@media(prefers-color-scheme:dark){:root{--bg:#151614;--card:#1e201d;--ink:#ecebe6;--mute:#9a988f;--line:#2e302c;--acc:#8fc7ad;--acc-ink:#12201a;--warn:#f08a62;--soft:#24302a;--hover:#262824}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:860px;margin:0 auto;padding:24px 18px 90px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+h1{font:600 26px/1.15 ui-serif,Georgia,serif;margin:0}
+.sub{color:var(--mute);font-size:13px}
+.iconbtn{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;width:38px;height:38px;cursor:pointer;font-size:16px}
+.iconbtn:hover{background:var(--hover)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat span{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.stat.warn b{color:var(--warn)}
+nav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px;position:sticky;top:8px;z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mute);padding:8px 4px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--acc);color:var(--acc-ink)}
+nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--warn);color:#fff;font-size:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}
+h2 .n{background:var(--soft);color:var(--acc);border-radius:999px;padding:0 8px;font-size:11px}
+ul.rows{list-style:none;margin:0;padding:0}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .main{flex:1;min-width:0}
+.row .tx{overflow-wrap:anywhere}
+.row.done .tx{color:var(--mute);text-decoration:line-through}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;font-size:12px}
+.tag{background:var(--soft);color:var(--acc);border-radius:6px;padding:0 7px}
+.pri{text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-size:11px}.pri.high{color:var(--warn);font-weight:600}
+.due{color:var(--mute);font-variant-numeric:tabular-nums}.due.over,.due.now{color:var(--warn);font-weight:600}
+.id{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:20px;height:20px;margin-top:1px;accent-color:var(--acc);cursor:pointer;flex:none}
+.acts{display:flex;gap:4px;flex:none}
+.act{border:0;background:none;color:var(--mute);cursor:pointer;padding:4px 6px;border-radius:7px;font-size:14px}
+.act:hover{background:var(--hover);color:var(--ink)}.act.del:hover{color:var(--warn)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--hover)}.btn.pri-btn{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.btn.danger{color:var(--warn)}
+.btn:disabled{opacity:.5;cursor:default}
+form.add{display:grid;grid-template-columns:1fr 130px 100px 150px auto;gap:8px}
+@media(max-width:700px){form.add{grid-template-columns:1fr 1fr}form.add input[name=text]{grid-column:1/-1}}
+input[type=text],input[type=date],input[type=password],select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
+.edit{display:grid;grid-template-columns:1fr 120px 100px 150px;gap:6px;margin-top:6px}
+@media(max-width:700px){.edit{grid-template-columns:1fr 1fr}.edit input[name=text]{grid-column:1/-1}}
+.edit-acts{display:flex;gap:6px;margin-top:6px}
+.confirm{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--warn)}
+.muted{color:var(--mute)}.small{font-size:13px}
+.plan ul{margin:0;padding-left:20px}.plan li{margin:3px 0}
+.day h3{font-size:13px;margin:10px 0 2px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.setup{max-width:460px;margin:40px auto}.setup label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.setup p{font-size:14px}
+.err{color:var(--warn);font-size:14px}
+code{background:var(--soft);padding:0 4px;border-radius:4px;font-size:13px}
+.hide{display:none!important}
+.linkbtn{background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:13px;padding:0}
+</style>
+</head>
+<body>
+<main>
+  <section id="setup" class="card setup hide">
+    <h1>Connect your assistant</h1>
+    <p class="muted">Your tasks live in a private GitHub repo. This page reads and edits them using a token that only works for that repo. Nothing is stored anywhere except this browser.</p>
+    <form id="setupForm">
+      <label>GitHub username</label><input type="text" name="owner" autocomplete="username" required>
+      <label>Private data repo</label><input type="text" name="repo" value="assistant-data" required>
+      <label>Fine-grained token (Contents: read &amp; write, this repo only)</label><input type="password" name="token" autocomplete="off" required>
+      <p class="err" id="setupErr"></p>
+      <button class="btn pri-btn" type="submit">Connect</button>
+    </form>
+  </section>
+
+  <div id="app" class="hide">
+    <header>
+      <div><h1 id="date"></h1><div class="sub" id="syncInfo">Loading…</div></div>
+      <div style="display:flex;gap:6px"><button class="iconbtn" id="refresh" title="Refresh">↻</button><button class="iconbtn" id="settings" title="Settings">⚙</button></div>
+    </header>
+    <div class="stats">
+      <div class="stat"><b id="sOpen">–</b><span>open</span></div>
+      <div class="stat warn"><b id="sOver">–</b><span>overdue</span></div>
+      <div class="stat"><b id="sSoon">–</b><span>due 7d</span></div>
+      <div class="stat"><b id="sDone">–</b><span>done 7d</span></div>
+    </div>
+    <nav>
+      <button data-tab="today" class="on">Today</button>
+      <button data-tab="tasks">Tasks</button>
+      <button data-tab="inbox">Suggested<span class="badge hide" id="inboxBadge"></span></button>
+      <button data-tab="log">Log</button>
+    </nav>
+
+    <div data-view="today">
+      <section class="card plan"><h2>Today's plan</h2><div id="plan"></div></section>
+      <section class="card"><h2>Overdue &amp; due this week</h2><ul class="rows" id="urgent"></ul></section>
+    </div>
+
+    <div data-view="tasks" class="hide">
+      <section class="card">
+        <h2>Add a task</h2>
+        <form class="add" id="addForm">
+          <input type="text" name="text" placeholder="Verb first, short…" required>
+          <input type="text" name="project" placeholder="project" list="projects">
+          <select name="pri"><option value="">priority</option><option value="high">high</option><option value="med">med</option><option value="low">low</option></select>
+          <input type="date" name="due">
+          <button class="btn pri-btn" type="submit">Add</button>
+        </form>
+        <datalist id="projects"></datalist>
+      </section>
+      <div id="projectCards"></div>
+      <p class="small"><button class="linkbtn" id="toggleDone">Show completed</button></p>
+    </div>
+
+    <div data-view="inbox" class="hide">
+      <section class="card"><h2>Suggested from your conversations</h2><ul class="rows" id="inbox"></ul>
+        <p class="small muted" style="margin:8px 0 0">Run <code>/review</code> in Claude Code to find new ones.</p></section>
+    </div>
+
+    <div data-view="log" class="hide">
+      <section class="card"><h2>Log something for today</h2>
+        <form class="add" id="logForm" style="grid-template-columns:1fr 140px auto">
+          <input type="text" name="text" placeholder="What did you do?" required>
+          <input type="text" name="project" placeholder="project" list="projects">
+          <button class="btn pri-btn" type="submit">Log</button>
+        </form></section>
+      <section class="card"><h2>Last 7 days</h2><div id="logs"></div></section>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- helpers
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const TODAY = iso(new Date());
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+const fmtDate = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", {weekday:"short", day:"2-digit", month:"short"});
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2200); }
+const ls = { get(k){ try{return localStorage.getItem(k);}catch{return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch{} }, del(k){ try{localStorage.removeItem(k);}catch{} } };
+
+// ---------------------------------------------------------------- storage (GitHub or demo)
+const b64decode = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
+const b64encode = s => { const bytes = new TextEncoder().encode(s); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(bin); };
+
+function githubStore(owner, repo, token){
+  const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/`;
+  const hdr = {"Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"};
+  const url = p => base + p.split("/").map(encodeURIComponent).join("/");
+  return {
+    async get(path){
+      const r = await fetch(url(path) + `?t=${Date.now()}`, {headers: hdr, cache: "no-store"});
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`GitHub ${r.status} reading ${path}`);
+      const j = await r.json();
+      if (Array.isArray(j)) return {list: j.map(x => x.name)};
+      return {text: b64decode(j.content), sha: j.sha};
+    },
+    async put(path, text, sha, message){
+      const body = {message, content: b64encode(text)}; if (sha) body.sha = sha;
+      const r = await fetch(url(path), {method: "PUT", headers: {...hdr, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+      if (r.status === 409 || r.status === 422) { const e = new Error("conflict"); e.conflict = true; throw e; }
+      if (!r.ok) throw new Error(`GitHub ${r.status} saving ${path}`);
+    }
+  };
+}
+
+function demoStore(){
+  const y = addDays(TODAY, -1);
+  const files = {
+    "tasks.md": `# Tasks\n\n- [ ] Collect deep + 6-case bifwin runs  +bifwin !high due:${TODAY} id:1\n- [ ] Make week-1 schematic + W matrix for Dr Kim  +bifwin due:${addDays(TODAY,2)} id:2\n- [ ] Write week-1 verdict  +bifwin due:${addDays(TODAY,3)} id:3\n- [ ] Check lung-volume factor 0.853  +bifwin !low id:4\n- [ ] Mark lab reports  +teaching due:${addDays(TODAY,-2)} id:5\n- [x] Tailor Google CV  +google done:${y} id:6\n`,
+    "inbox.md": `# Suggested jobs\n\n- Send gen-12 plots to Dr Kim  +pigat due:${addDays(TODAY,3)} id:1\n- Rerun ablation without mass loss  +pigat id:2\n`,
+    [`log/${TODAY}.md`]: `# ${TODAY}\n\n## Plan\n- Collect bifwin runs → CHANGES.md (#1)\n- Schematic + W matrix for Dr Kim (#2)\n- Write week-1 verdict (#3)\n\n## Log\n- 09:40 +bifwin Deep run finished, P 92.1 / Q 88.4\n\n## Wrap\n`,
+    [`log/${y}.md`]: `# ${y}\n\n## Plan\n\n## Log\n- 15:10 +bifwin Launched 6-case runs\n- 17:30 +teaching Marked 12 reports\n\n## Wrap\n`,
+  };
+  const sha = {};
+  return {
+    async get(path){
+      if (path === "log") return {list: Object.keys(files).filter(k => k.startsWith("log/")).map(k => k.slice(4))};
+      return path in files ? {text: files[path], sha: sha[path] || "0"} : null;
+    },
+    async put(path, text){ files[path] = text; sha[path] = String(Math.random()); }
+  };
+}
+
+let store = null;
+
+async function mutate(path, fn, message){
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const f = await store.get(path);
+    const next = fn(f ? f.text : "");
+    if (next === null || (f && next === f.text)) return;
+    try { await store.put(path, next, f && f.sha, message); return; }
+    catch (e) { if (!e.conflict || attempt) throw e; }
+  }
+}
+
+// ---------------------------------------------------------------- task format (mirrors assist.py)
+const TASK_RE = /^- \[( |x)\] (.*)$/;
+const PRI = {high: 0, med: 1, low: 2};
+function parseTokens(body){
+  const t = {project: null, pri: null, due: null, id: null, done_on: null, text: ""}; const words = [];
+  for (const w of body.split(/\s+/).filter(Boolean)) {
+    if (w.startsWith("+") && w.length > 1) t.project = w.slice(1).toLowerCase();
+    else if (w.startsWith("!") && w.slice(1).toLowerCase() in PRI) t.pri = w.slice(1).toLowerCase();
+    else if (w.startsWith("due:")) t.due = w.slice(4);
+    else if (w.startsWith("id:")) t.id = parseInt(w.slice(3));
+    else if (w.startsWith("done:")) t.done_on = w.slice(5);
+    else words.push(w);
+  }
+  t.text = words.join(" "); return t;
+}
+function parseTask(line){ const m = TASK_RE.exec(line); if (!m) return null; const t = parseTokens(m[2]); t.done = m[1] === "x"; return t; }
+function renderTask(t, box = true){
+  const tail = [];
+  if (t.project) tail.push("+" + t.project);
+  if (t.pri) tail.push("!" + t.pri);
+  if (t.due) tail.push("due:" + t.due);
+  if (t.done_on) tail.push("done:" + t.done_on);
+  tail.push("id:" + t.id);
+  return (box ? `- [${t.done ? "x" : " "}] ` : "- ") + t.text + "  " + tail.join(" ");
+}
+const sortKey = t => [t.due || "9999-99-99", PRI[t.pri] ?? 1, t.id || 0];
+const cmp = (a, b) => { const x = sortKey(a), y = sortKey(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; };
+const cleanText = s => s.replace(/\s+/g, " ").replace(/(^|\s)(\+\S+|!(high|med|low)|due:\S*|id:\S*|done:\S*)/gi, " ").trim();
+
+function editTasks(text, fn){
+  const lines = text.split("\n"); const out = [];
+  for (const l of lines) { const t = parseTask(l); if (!t) { out.push(l); continue; } const r = fn(t); if (r === undefined) out.push(l); else if (r !== null) out.push(renderTask(r)); }
+  return out.join("\n");
+}
+const maxId = text => Math.max(0, ...text.split("\n").map(parseTask).filter(Boolean).map(t => t.id || 0));
+function appendLine(text, line, header){
+  if (!text.trim()) text = header + "\n\n";
+  return text.replace(/\n*$/, "\n") + line + "\n";
+}
+
+// ---------------------------------------------------------------- state & loading
+const S = {tasks: [], inbox: [], logs: [], showDone: false, editing: null, confirming: null};
+
+function section(text, name){
+  const m = new RegExp(`^## ${name}\\s*$([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(text);
+  return m ? m[1].split("\n").filter(l => l.trim()) : [];
+}
+
+async function load(){
+  $("#syncInfo").textContent = "Loading…";
+  try {
+    const [tf, inf, dir] = await Promise.all([store.get("tasks.md"), store.get("inbox.md"), store.get("log")]);
+    S.tasks = (tf ? tf.text : "").split("\n").map(parseTask).filter(Boolean);
+    S.inbox = (inf ? inf.text : "").split("\n").filter(l => l.startsWith("- ")).map(l => parseTokens(l.slice(2)));
+    const names = (dir && dir.list ? dir.list : []).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n) && n.slice(0, 10) >= addDays(TODAY, -6)).sort().reverse();
+    S.logs = await Promise.all(names.map(async n => ({date: n.slice(0, 10), text: (await store.get("log/" + n))?.text || ""})));
+    $("#syncInfo").textContent = "Synced " + new Date().toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+    render();
+  } catch (e) {
+    $("#syncInfo").textContent = "Couldn't load: " + e.message;
+    if (/401|403|404/.test(e.message)) showSetup("GitHub refused the token or repo — check them.");
+  }
+}
+
+async function act(path, fn, msg, okMsg){
+  try { await mutate(path, fn, msg); if (okMsg) toast(okMsg); }
+  catch (e) { toast("Save failed: " + e.message); }
+  await load();
+}
+
+// ---------------------------------------------------------------- rendering
+function status(t){
+  if (t.done || !t.due) return ["", ""];
+  const d = daysBetween(TODAY, t.due);
+  if (d < 0) return ["over", `overdue ${-d}d`];
+  if (d === 0) return ["now", "today"];
+  return ["", fmtDate(t.due)];
+}
+
+function taskRow(t, showProj = true){
+  const [cls, label] = status(t);
+  if (S.editing === t.id) {
+    return `<li class="row" data-id="${t.id}"><div class="main">
+      <form class="editForm" data-id="${t.id}"><div class="edit">
+        <input type="text" name="text" value="${esc(t.text)}" required>
+        <input type="text" name="project" value="${esc(t.project || "")}" placeholder="project" list="projects">
+        <select name="pri">${["", "high", "med", "low"].map(p => `<option value="${p}" ${t.pri === p || (!t.pri && !p) ? "selected" : ""}>${p || "priority"}</option>`).join("")}</select>
+        <input type="date" name="due" value="${esc(t.due || "")}">
+      </div><div class="edit-acts"><button class="btn pri-btn" type="submit">Save</button><button class="btn" type="button" data-a="cancel">Cancel</button></div></form>
+    </div></li>`;
+  }
+  const meta = [
+    showProj && t.project ? `<span class="tag">${esc(t.project)}</span>` : "",
+    t.pri ? `<span class="pri ${t.pri}">${t.pri}</span>` : "",
+    t.due && !t.done ? `<span class="due ${cls}">${esc(label)}</span>` : "",
+    t.done && t.done_on ? `<span class="due">done ${fmtDate(t.done_on)}</span>` : "",
+  ].join("");
+  const acts = S.confirming === "t" + t.id
+    ? `<span class="confirm">Delete? <button class="btn danger" data-a="del-yes" data-id="${t.id}">Yes</button><button class="btn" data-a="del-no">No</button></span>`
+    : `<button class="act" title="Edit" data-a="edit" data-id="${t.id}">✎</button><button class="act del" title="Delete" data-a="del" data-id="${t.id}">🗑</button>`;
+  return `<li class="row ${t.done ? "done" : ""}"><input type="checkbox" ${t.done ? "checked" : ""} data-a="toggle" data-id="${t.id}" aria-label="done">
+    <div class="main"><div class="tx">${esc(t.text)} <span class="id">#${t.id}</span></div>${meta ? `<div class="meta">${meta}</div>` : ""}</div>
+    <div class="acts">${acts}</div></li>`;
+}
+
+function render(){
+  const open = S.tasks.filter(t => !t.done);
+  const over = open.filter(t => t.due && t.due < TODAY);
+  const soon = open.filter(t => t.due && t.due >= TODAY && t.due <= addDays(TODAY, 7));
+  const doneWeek = S.tasks.filter(t => t.done && t.done_on && t.done_on >= addDays(TODAY, -6));
+  $("#date").textContent = new Date().toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
+  $("#sOpen").textContent = open.length; $("#sOver").textContent = over.length; $("#sSoon").textContent = soon.length; $("#sDone").textContent = doneWeek.length;
+  const b = $("#inboxBadge"); b.textContent = S.inbox.length; b.classList.toggle("hide", !S.inbox.length);
+  $("#projects").innerHTML = [...new Set(S.tasks.map(t => t.project).filter(Boolean))].sort().map(p => `<option value="${esc(p)}">`).join("");
+
+  // today
+  const todayLog = S.logs.find(l => l.date === TODAY);
+  const plan = todayLog ? section(todayLog.text, "Plan") : [];
+  $("#plan").innerHTML = plan.length
+    ? "<ul>" + plan.map(l => `<li>${esc(l.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""))}</li>`).join("") + "</ul>"
+    : `<p class="muted small" style="margin:0">No plan yet — run <code>/today</code> in Claude Code.</p>`;
+  const urgent = [...over, ...soon].sort(cmp);
+  $("#urgent").innerHTML = urgent.length ? urgent.map(t => taskRow(t)).join("") : `<li class="muted small">Nothing due in the next 7 days.</li>`;
+
+  // tasks by project
+  const groups = {};
+  for (const t of S.tasks) if (S.showDone || !t.done) (groups[t.project || "inbox"] ||= []).push(t);
+  const keys = Object.keys(groups).sort((a, b) => (a === "inbox") - (b === "inbox") || a.localeCompare(b));
+  $("#projectCards").innerHTML = keys.length ? keys.map(k => `<section class="card"><h2>${esc(k)} <span class="n">${groups[k].filter(t => !t.done).length}</span></h2>
+    <ul class="rows">${groups[k].sort((a, b) => a.done - b.done || cmp(a, b)).map(t => taskRow(t, false)).join("")}</ul></section>`).join("")
+    : `<section class="card muted small">No open tasks.</section>`;
+  $("#toggleDone").textContent = S.showDone ? "Hide completed" : "Show completed";
+
+  // inbox
+  $("#inbox").innerHTML = S.inbox.length ? S.inbox.map(t => `<li class="row"><div class="main"><div class="tx">${esc(t.text)}</div>
+      <div class="meta">${t.project ? `<span class="tag">${esc(t.project)}</span>` : ""}${t.due ? `<span class="due">${fmtDate(t.due)}</span>` : ""}</div></div>
+      <div class="acts" style="flex-wrap:wrap;justify-content:flex-end"><button class="btn pri-btn" data-a="accept" data-sid="${t.id}">Accept</button>
+      <button class="btn" data-a="accept-high" data-sid="${t.id}">High</button><button class="btn danger" data-a="decline" data-sid="${t.id}">Decline</button></div></li>`).join("")
+    : `<li class="muted small">Nothing waiting.</li>`;
+
+  // logs
+  $("#logs").innerHTML = S.logs.length ? S.logs.map(l => {
+    const entries = section(l.text, "Log").filter(x => x.startsWith("- "));
+    if (!entries.length) return "";
+    return `<div class="day"><h3>${fmtDate(l.date)}</h3><ul class="rows">${entries.map((e, i) => {
+      const key = `l${l.date}:${i}`;
+      const body = esc(e.slice(2)).replace(/(^|\s)\+([\w-]+)/g, '$1<span class="tag">$2</span>');
+      const acts = S.confirming === key
+        ? `<span class="confirm">Delete? <button class="btn danger" data-a="logdel-yes" data-date="${l.date}" data-line="${esc(e)}">Yes</button><button class="btn" data-a="del-no">No</button></span>`
+        : `<button class="act del" title="Delete" data-a="logdel" data-key="${key}">🗑</button>`;
+      return `<li class="row"><div class="main tx small">${body}</div><div class="acts">${acts}</div></li>`;
+    }).join("")}</ul></div>`;
+  }).join("") || `<p class="muted small">No log entries this week.</p>` : `<p class="muted small">No log entries this week.</p>`;
+}
+
+// ---------------------------------------------------------------- actions
+document.addEventListener("click", async ev => {
+  const el = ev.target.closest("[data-a],[data-tab]"); if (!el) return;
+  if (el.dataset.tab) {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b === el));
+    document.querySelectorAll("[data-view]").forEach(v => v.classList.toggle("hide", v.dataset.view !== el.dataset.tab));
+    return;
+  }
+  const a = el.dataset.a, id = parseInt(el.dataset.id), sid = parseInt(el.dataset.sid);
+  if (a === "toggle") {
+    ev.preventDefault();
+    return act("tasks.md", tx => editTasks(tx, t => t.id === id ? {...t, done: !t.done, done_on: t.done ? null : TODAY} : undefined), `web: toggle #${id}`, el.checked ? "Marked done" : "Reopened");
+  }
+  if (a === "edit") { S.editing = id; S.confirming = null; render(); return; }
+  if (a === "cancel") { S.editing = null; render(); return; }
+  if (a === "del") { S.confirming = "t" + id; S.editing = null; render(); return; }
+  if (a === "logdel") { S.confirming = el.dataset.key; render(); return; }
+  if (a === "del-no") { S.confirming = null; render(); return; }
+  if (a === "del-yes") { S.confirming = null; return act("tasks.md", tx => editTasks(tx, t => t.id === id ? null : undefined), `web: delete #${id}`, "Deleted"); }
+  if (a === "logdel-yes") {
+    S.confirming = null; const line = el.dataset.line;
+    return act(`log/${el.dataset.date}.md`, tx => { const ls_ = tx.split("\n"); const i = ls_.indexOf(line); if (i < 0) return null; ls_.splice(i, 1); return ls_.join("\n"); }, "web: delete log line", "Deleted");
+  }
+  if (a === "accept" || a === "accept-high" || a === "decline") {
+    const item = S.inbox.find(t => t.id === sid); if (!item) return;
+    el.disabled = true;
+    try {
+      if (a === "decline") {
+        await mutate("declined.md", tx => appendLine(tx, `- ${item.text}${item.project ? " +" + item.project : ""}  (${TODAY})`, "# Declined suggestions"), "web: decline");
+      } else {
+        await mutate("tasks.md", tx => appendLine(tx, renderTask({...item, done: false, done_on: null, pri: a === "accept-high" ? "high" : item.pri, id: maxId(tx) + 1}), "# Tasks"), "web: accept");
+      }
+      await mutate("inbox.md", tx => tx.split("\n").filter(l => !(l.startsWith("- ") && parseTokens(l.slice(2)).id === sid)).join("\n"), "web: inbox");
+      toast(a === "decline" ? "Declined" : "Added to tasks");
+    } catch (e) { toast("Save failed: " + e.message); }
+    return load();
+  }
+});
+
+$("#addForm").addEventListener("submit", ev => {
+  ev.preventDefault(); const f = new FormData(ev.target);
+  const text = cleanText(f.get("text")); if (!text) return;
+  const t = {text, project: (f.get("project") || "").trim().toLowerCase().replace(/^\+/, "").replace(/\s+/g, "-") || null, pri: f.get("pri") || null, due: f.get("due") || null, done: false, done_on: null};
+  ev.target.reset();
+  act("tasks.md", tx => appendLine(tx, renderTask({...t, id: maxId(tx) + 1}), "# Tasks"), "web: add task", "Added");
+});
+
+document.addEventListener("submit", ev => {
+  if (!ev.target.classList.contains("editForm")) return;
+  ev.preventDefault(); const f = new FormData(ev.target); const id = parseInt(ev.target.dataset.id);
+  S.editing = null;
+  act("tasks.md", tx => editTasks(tx, t => t.id === id ? {...t, text: cleanText(f.get("text")) || t.text,
+      project: (f.get("project") || "").trim().toLowerCase().replace(/^\+/, "").replace(/\s+/g, "-") || null, pri: f.get("pri") || null, due: f.get("due") || null} : undefined),
+    `web: edit #${id}`, "Saved");
+});
+
+$("#logForm").addEventListener("submit", ev => {
+  ev.preventDefault(); const f = new FormData(ev.target);
+  const text = String(f.get("text")).trim(); if (!text) return;
+  const proj = (f.get("project") || "").trim().toLowerCase().replace(/^\+/, "");
+  const now = new Date(); const line = `- ${pad(now.getHours())}:${pad(now.getMinutes())}${proj ? " +" + proj : ""} ${text}`;
+  ev.target.reset();
+  act(`log/${TODAY}.md`, tx => {
+    if (!tx.trim()) tx = `# ${TODAY} (${now.toLocaleDateString("en-GB", {weekday: "short"})})\n\n## Plan\n\n## Log\n\n## Wrap\n`;
+    const ls_ = tx.split("\n"); let i = ls_.indexOf("## Log");
+    if (i < 0) { ls_.push("", "## Log"); i = ls_.length - 1; }
+    let j = i + 1; while (j < ls_.length && !ls_[j].startsWith("## ")) j++;
+    let k = j; while (k > i + 1 && !ls_[k - 1].trim()) k--;
+    ls_.splice(k, j - k, line, "");
+    return ls_.join("\n");
+  }, "web: log", "Logged");
+});
+
+$("#toggleDone").addEventListener("click", () => { S.showDone = !S.showDone; render(); });
+$("#refresh").addEventListener("click", load);
+$("#settings").addEventListener("click", () => showSetup(""));
+
+// ---------------------------------------------------------------- setup
+function showSetup(err){
+  $("#app").classList.add("hide"); $("#setup").classList.remove("hide"); $("#setupErr").textContent = err || "";
+  const f = $("#setupForm"); f.owner.value = ls.get("as_owner") || new URLSearchParams(location.search).get("owner") || location.hostname.split(".")[0] || "";
+  f.repo.value = ls.get("as_repo") || "assistant-data";
+}
+$("#setupForm").addEventListener("submit", async ev => {
+  ev.preventDefault(); const f = ev.target;
+  const owner = f.owner.value.trim(), repo = f.repo.value.trim(), token = f.token.value.trim();
+  $("#setupErr").textContent = "Checking…";
+  const s = githubStore(owner, repo, token);
+  try { await s.get("tasks.md"); }
+  catch (e) { $("#setupErr").textContent = "Couldn't read the repo: " + e.message + ". Check the username, repo name and token permissions."; return; }
+  ls.set("as_owner", owner); ls.set("as_repo", repo); ls.set("as_token", token);
+  start(s);
+});
+function start(s){ store = s; $("#setup").classList.add("hide"); $("#app").classList.remove("hide"); load(); }
+
+(function init(){
+  if (new URLSearchParams(location.search).has("demo")) return start(demoStore());
+  const o = ls.get("as_owner"), r = ls.get("as_repo"), t = ls.get("as_token");
+  if (o && r && t) start(githubStore(o, r, t)); else showSetup("");
+})();
+setInterval(() => { if (store && !document.hidden && !S.editing && !S.confirming) load(); }, 120000);
+</script>
+</body>
+</html>
