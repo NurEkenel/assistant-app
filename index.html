@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
 <meta name="robots" content="noindex,nofollow">
 <title>Assistant</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5d50">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Assistant">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#76746c;--line:#e6e3da;--acc:#2f5d50;--acc-ink:#fff;--warn:#b4441c;--soft:#e9f0ec;--hover:#f1efe8}
 @media(prefers-color-scheme:dark){:root{--bg:#151614;--card:#1e201d;--ink:#ecebe6;--mute:#9a988f;--line:#2e302c;--acc:#8fc7ad;--acc-ink:#12201a;--warn:#f08a62;--soft:#24302a;--hover:#262824}}
@@ -62,6 +70,16 @@ input[type=text],input[type=date],input[type=password],select{width:100%;border:
 .err{color:var(--warn);font-size:14px}
 code{background:var(--soft);padding:0 4px;border-radius:4px;font-size:13px}
 .hide{display:none!important}
+.daynav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.daynav b{flex:1;text-align:center;font-size:16px}
+.daynav .iconbtn{width:42px}
+.line .tx strong{font-weight:600}
+.line.heading .tx{font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.line.checked .tx{color:var(--mute);text-decoration:line-through}
+.line .bullet{width:20px;flex:none;text-align:center;color:var(--mute)}
+form.addline{display:flex;gap:8px;margin-top:10px}
+form.addline input{flex:1}
+.lineedit{display:flex;gap:6px;width:100%}.lineedit input{flex:1}
 .linkbtn{background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:13px;padding:0}
 </style>
 </head>
@@ -91,15 +109,22 @@ code{background:var(--soft);padding:0 4px;border-radius:4px;font-size:13px}
       <div class="stat"><b id="sDone">–</b><span>done 7d</span></div>
     </div>
     <nav>
-      <button data-tab="today" class="on">Today</button>
+      <button data-tab="today" class="on">Day</button>
       <button data-tab="tasks">Tasks</button>
       <button data-tab="inbox">Suggested<span class="badge hide" id="inboxBadge"></span></button>
       <button data-tab="log">Log</button>
     </nav>
 
     <div data-view="today">
-      <section class="card plan"><h2>Today's plan</h2><div id="plan"></div></section>
-      <section class="card"><h2>Overdue &amp; due this week</h2><ul class="rows" id="urgent"></ul></section>
+      <div class="daynav"><button class="iconbtn" data-a="day-prev" title="Previous day">‹</button><b id="dayTitle"></b>
+        <button class="iconbtn" data-a="day-next" title="Next day">›</button><button class="btn hide" id="dayToday" data-a="day-today">Today</button></div>
+      <section class="card"><h2>Plan</h2><ul class="rows" id="sec-Plan"></ul>
+        <form class="addline" data-sec="Plan"><input type="text" name="text" placeholder="Add to the plan…" required><button class="btn pri-btn">Add</button></form></section>
+      <section class="card" id="urgentCard"><h2>Overdue &amp; due this week</h2><ul class="rows" id="urgent"></ul></section>
+      <section class="card"><h2>Log</h2><ul class="rows" id="sec-Log"></ul>
+        <form class="addline" data-sec="Log"><input type="text" name="text" placeholder="What did you do? (+project optional)" required><button class="btn pri-btn">Log</button></form></section>
+      <section class="card"><h2>Wrap-up</h2><ul class="rows" id="sec-Wrap"></ul>
+        <form class="addline" data-sec="Wrap"><input type="text" name="text" placeholder="Add to the wrap-up…" required><button class="btn pri-btn">Add</button></form></section>
     </div>
 
     <div data-view="tasks" class="hide">
@@ -185,6 +210,7 @@ function demoStore(){
     [`log/${y}.md`]: `# ${y}\n\n## Plan\n\n## Log\n- 15:10 +bifwin Launched 6-case runs\n- 17:30 +teaching Marked 12 reports\n\n## Wrap\n`,
   };
   const sha = {};
+  window.__demoFiles = files;
   return {
     async get(path){
       if (path === "log") return {list: Object.keys(files).filter(k => k.startsWith("log/")).map(k => k.slice(4))};
@@ -200,8 +226,9 @@ async function mutate(path, fn, message){
   for (let attempt = 0; attempt < 2; attempt++) {
     const f = await store.get(path);
     const next = fn(f ? f.text : "");
-    if (next === null || (f && next === f.text)) return;
-    try { await store.put(path, next, f && f.sha, message); return; }
+    if (next === null) return false;
+    if (f && next === f.text) return true;
+    try { await store.put(path, next, f && f.sha, message); return true; }
     catch (e) { if (!e.conflict || attempt) throw e; }
   }
 }
@@ -247,7 +274,7 @@ function appendLine(text, line, header){
 }
 
 // ---------------------------------------------------------------- state & loading
-const S = {tasks: [], inbox: [], logs: [], showDone: false, editing: null, confirming: null};
+const S = {tasks: [], inbox: [], logs: [], showDone: false, editing: null, confirming: null, day: TODAY, dayText: ""};
 
 function section(text, name){
   const m = new RegExp(`^## ${name}\\s*$([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(text);
@@ -262,6 +289,8 @@ async function load(){
     S.inbox = (inf ? inf.text : "").split("\n").filter(l => l.startsWith("- ")).map(l => parseTokens(l.slice(2)));
     const names = (dir && dir.list ? dir.list : []).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n) && n.slice(0, 10) >= addDays(TODAY, -6)).sort().reverse();
     S.logs = await Promise.all(names.map(async n => ({date: n.slice(0, 10), text: (await store.get("log/" + n))?.text || ""})));
+    const inWeek = S.logs.find(l => l.date === S.day);
+    S.dayText = inWeek ? inWeek.text : ((await store.get(`log/${S.day}.md`))?.text || "");
     $("#syncInfo").textContent = "Synced " + new Date().toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
     render();
   } catch (e) {
@@ -271,7 +300,7 @@ async function load(){
 }
 
 async function act(path, fn, msg, okMsg){
-  try { await mutate(path, fn, msg); if (okMsg) toast(okMsg); }
+  try { const ok = await mutate(path, fn, msg); toast(ok === false ? "That line changed elsewhere — reloaded" : okMsg || "Saved"); }
   catch (e) { toast("Save failed: " + e.message); }
   await load();
 }
@@ -321,12 +350,8 @@ function render(){
   const b = $("#inboxBadge"); b.textContent = S.inbox.length; b.classList.toggle("hide", !S.inbox.length);
   $("#projects").innerHTML = [...new Set(S.tasks.map(t => t.project).filter(Boolean))].sort().map(p => `<option value="${esc(p)}">`).join("");
 
-  // today
-  const todayLog = S.logs.find(l => l.date === TODAY);
-  const plan = todayLog ? section(todayLog.text, "Plan") : [];
-  $("#plan").innerHTML = plan.length
-    ? "<ul>" + plan.map(l => `<li>${esc(l.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""))}</li>`).join("") + "</ul>"
-    : `<p class="muted small" style="margin:0">No plan yet — run <code>/today</code> in Claude Code.</p>`;
+  // day
+  renderDay();
   const urgent = [...over, ...soon].sort(cmp);
   $("#urgent").innerHTML = urgent.length ? urgent.map(t => taskRow(t)).join("") : `<li class="muted small">Nothing due in the next 7 days.</li>`;
 
@@ -361,6 +386,67 @@ function render(){
   }).join("") || `<p class="muted small">No log entries this week.</p>` : `<p class="muted small">No log entries this week.</p>`;
 }
 
+
+// ---------------------------------------------------------------- day file: plan / log / wrap
+const dayTemplate = d => `# ${d} (${new Date(d + "T12:00:00").toLocaleDateString("en-GB", {weekday: "short"})})\n\n## Plan\n\n## Log\n\n## Wrap\n`;
+function parseLine(raw){
+  let m = /^(\s*[-*]\s+\[)( |x|X)(\]\s+)(.*)$/.exec(raw);
+  if (m) return {kind: "check", done: m[2].toLowerCase() === "x", pre: m[1] + m[2] + m[3], body: m[4]};
+  m = /^(\s*(?:[-*]|\d+\.)\s+)(.*)$/.exec(raw);
+  if (m) return {kind: "bullet", pre: m[1], body: m[2]};
+  m = /^(\s*#{1,6}\s+)(.*)$/.exec(raw);
+  if (m) return {kind: "heading", pre: m[1], body: m[2]};
+  return {kind: /^\*\*.*\*\*:?$/.test(raw.trim()) ? "heading" : "text", pre: "", body: raw};
+}
+function inlineMd(s){
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>")
+    .replace(/(^|\s)\+([\w-]+)/g, '$1<span class="tag">$2</span>');
+}
+function editSection(text, date, sec, fn){
+  if (!text.trim()) text = dayTemplate(date);
+  const L = text.replace(/\n+$/, "").split("\n");
+  let i = L.indexOf("## " + sec);
+  if (i < 0) { L.push("", "## " + sec); i = L.length - 1; }
+  let j = i + 1; while (j < L.length && !L[j].startsWith("## ")) j++;
+  const body = L.slice(i + 1, j).filter(l => l.trim());
+  const nb = fn(body); if (nb === null) return null;
+  L.splice(i + 1, j - i - 1, ...nb, "");
+  return L.join("\n").replace(/\n+$/, "") + "\n";
+}
+function changeLine(sec, raw, fn, msg, ok){
+  const date = S.day;
+  return act(`log/${date}.md`, tx => editSection(tx, date, sec, body => {
+    const k = body.indexOf(raw); if (k < 0) return null;
+    const r = fn(body[k]); if (r === null) body.splice(k, 1); else body[k] = r;
+    return body;
+  }), msg, ok);
+}
+function renderDay(){
+  const isToday = S.day === TODAY;
+  $("#dayTitle").textContent = isToday ? "Today · " + fmtDate(S.day) : fmtDate(S.day);
+  $("#dayToday").classList.toggle("hide", isToday);
+  $("[data-a=day-next]").disabled = S.day >= TODAY;
+  $("#urgentCard").classList.toggle("hide", !isToday);
+  for (const sec of ["Plan", "Log", "Wrap"]) {
+    const lines = section(S.dayText, sec);
+    const empty = {Plan: isToday ? "No plan yet — add lines here or run <code>/today</code>." : "No plan.", Log: "Nothing logged.", Wrap: isToday ? "Run <code>/wrap</code> tonight, or add lines here." : "No wrap-up."}[sec];
+    $("#sec-" + sec).innerHTML = lines.length ? lines.map((raw, idx) => {
+      const p = parseLine(raw), key = `d${sec}:${idx}`, ra = esc(raw);
+      if (S.editing === key) {
+        return `<li class="row line"><form class="lineedit" data-sec="${sec}" data-raw="${ra}"><input type="text" name="text" value="${esc(p.body)}" required>
+          <button class="btn pri-btn">Save</button><button class="btn" type="button" data-a="cancel">Cancel</button></form></li>`;
+      }
+      const checkable = p.kind === "check" || (sec === "Plan" && p.kind === "bullet");
+      const lead = checkable ? `<input type="checkbox" ${p.done ? "checked" : ""} data-a="line-toggle" data-sec="${sec}" data-raw="${ra}" aria-label="done">`
+        : p.kind === "bullet" ? `<span class="bullet">•</span>` : `<span class="bullet"></span>`;
+      const acts = S.confirming === key
+        ? `<span class="confirm">Delete? <button class="btn danger" data-a="line-del-yes" data-sec="${sec}" data-raw="${ra}">Yes</button><button class="btn" data-a="del-no">No</button></span>`
+        : `<button class="act" title="Edit" data-a="line-edit" data-key="${key}">✎</button><button class="act del" title="Delete" data-a="line-del" data-key="${key}">🗑</button>`;
+      return `<li class="row line ${p.kind === "heading" ? "heading" : ""} ${p.done ? "checked" : ""}">${lead}<div class="main tx">${inlineMd(p.body.replace(/^\*\*(.*)\*\*:?$/, "$1"))}</div><div class="acts">${acts}</div></li>`;
+    }).join("") : `<li class="muted small">${empty}</li>`;
+  }
+}
+
 // ---------------------------------------------------------------- actions
 document.addEventListener("click", async ev => {
   const el = ev.target.closest("[data-a],[data-tab]"); if (!el) return;
@@ -373,6 +459,22 @@ document.addEventListener("click", async ev => {
   if (a === "toggle") {
     ev.preventDefault();
     return act("tasks.md", tx => editTasks(tx, t => t.id === id ? {...t, done: !t.done, done_on: t.done ? null : TODAY} : undefined), `web: toggle #${id}`, el.checked ? "Marked done" : "Reopened");
+  }
+  if (a === "day-prev" || a === "day-next" || a === "day-today") {
+    S.day = a === "day-today" ? TODAY : addDays(S.day, a === "day-prev" ? -1 : 1);
+    if (S.day > TODAY) S.day = TODAY;
+    S.editing = S.confirming = null; return load();
+  }
+  if (a === "line-edit") { S.editing = el.dataset.key; S.confirming = null; render(); document.querySelector(".lineedit input")?.focus(); return; }
+  if (a === "line-del") { S.confirming = el.dataset.key; S.editing = null; render(); return; }
+  if (a === "line-del-yes") { S.confirming = null; return changeLine(el.dataset.sec, el.dataset.raw, () => null, "web: delete line", "Deleted"); }
+  if (a === "line-toggle") {
+    ev.preventDefault();
+    return changeLine(el.dataset.sec, el.dataset.raw, raw => {
+      const p = parseLine(raw);
+      if (p.kind === "check") return raw.replace(/\[( |x|X)\]/, p.done ? "[ ]" : "[x]");
+      return p.pre.replace(/\s+$/, "") + " [x] " + p.body;
+    }, "web: tick plan item", "Updated");
   }
   if (a === "edit") { S.editing = id; S.confirming = null; render(); return; }
   if (a === "cancel") { S.editing = null; render(); return; }
@@ -406,6 +508,32 @@ $("#addForm").addEventListener("submit", ev => {
   const t = {text, project: (f.get("project") || "").trim().toLowerCase().replace(/^\+/, "").replace(/\s+/g, "-") || null, pri: f.get("pri") || null, due: f.get("due") || null, done: false, done_on: null};
   ev.target.reset();
   act("tasks.md", tx => appendLine(tx, renderTask({...t, id: maxId(tx) + 1}), "# Tasks"), "web: add task", "Added");
+});
+
+document.addEventListener("submit", ev => {
+  const f = ev.target;
+  if (f.classList.contains("addline")) {
+    ev.preventDefault();
+    const sec = f.dataset.sec, date = S.day; let text = String(new FormData(f).get("text")).trim(); if (!text) return;
+    if (sec === "Log") {
+      const pm = /(^|\s)\+([\w-]+)/.exec(text); let tag = "";
+      if (pm) { tag = " +" + pm[2].toLowerCase(); text = text.replace(pm[0], " ").trim(); }
+      const now = new Date(); const time = date === TODAY ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : "";
+      text = `- ${time}${tag} ${text}`.replace(/^- +/, "- ");
+    } else {
+      text = "- " + text;
+    }
+    f.reset();
+    act(`log/${date}.md`, tx => editSection(tx, date, sec, body => [...body, text]), `web: add to ${sec}`, "Added");
+    return;
+  }
+  if (f.classList.contains("lineedit")) {
+    ev.preventDefault();
+    const nb = String(new FormData(f).get("text")).trim(); S.editing = null;
+    if (!nb) return render();
+    changeLine(f.dataset.sec, f.dataset.raw, raw => parseLine(raw).pre + nb, "web: edit line", "Saved");
+    return;
+  }
 });
 
 document.addEventListener("submit", ev => {
@@ -461,6 +589,7 @@ function start(s){ store = s; $("#setup").classList.add("hide"); $("#app").class
   const o = ls.get("as_owner"), r = ls.get("as_repo"), t = ls.get("as_token");
   if (o && r && t) start(githubStore(o, r, t)); else showSetup("");
 })();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 setInterval(() => { if (store && !document.hidden && !S.editing && !S.confirming) load(); }, 120000);
 </script>
 </body>
